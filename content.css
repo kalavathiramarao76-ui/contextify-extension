@@ -1,0 +1,7 @@
+/* Contextify Content Script — minimal host page styles */
+/* Tooltip is rendered in shadow DOM, so this file is intentionally minimal */
+#contextify-tooltip {
+  position: absolute;
+  z-index: 2147483647;
+  display: none;
+}
