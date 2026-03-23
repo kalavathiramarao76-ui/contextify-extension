@@ -4,7 +4,7 @@
   'use strict';
 
   // Google OAuth config (from Firebase project)
-  const GOOGLE_CLIENT_ID = '967175964103-v7q5q4v8j9k8j9k8j9k8j9k8j9k8j9k8.apps.googleusercontent.com';
+  const GOOGLE_CLIENT_ID = '967175964103-dienvsufqoar9f07rsf9ibpliqk57u4n.apps.googleusercontent.com';
 
   // DOM Elements
   const $ = (sel) => document.querySelector(sel);
@@ -44,7 +44,7 @@
     try {
       // Use chrome.identity.launchWebAuthFlow for Google OAuth
       const redirectURL = chrome.identity.getRedirectURL();
-      const clientId = '967175964103-v7q5q4v8j9k8j9k8j9k8j9k8j9k8j9k8.apps.googleusercontent.com';
+      const clientId = '967175964103-dienvsufqoar9f07rsf9ibpliqk57u4n.apps.googleusercontent.com';
       const authURL = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&response_type=token&redirect_uri=${encodeURIComponent(redirectURL)}&scope=openid%20email%20profile`;
 
       const responseURL = await new Promise((resolve, reject) => {
