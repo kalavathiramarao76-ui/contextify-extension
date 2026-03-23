@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contextify - AI Text Decoder | Chrome Web Store</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--accent:#14b8a6;--accent-dark:#0d9488;--bg:#0a1412;--card:#121e1c;--card-border:#1f3330;--text:#e0e7e6;--text-muted:#95a8a5}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+  .container{max-width:1100px;margin:0 auto;padding:0 24px}
+
+  .hero{text-align:center;padding:80px 24px 60px;background:linear-gradient(180deg,#0f1e1c 0%,var(--bg) 100%);position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 50% 50%,rgba(20,184,166,.08) 0%,transparent 50%);pointer-events:none}
+  .hero-icon{width:88px;height:88px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 24px;box-shadow:0 8px 32px rgba(20,184,166,.3)}
+  .hero h1{font-size:48px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero .tagline{font-size:20px;color:var(--text-muted);margin:12px 0 8px;font-weight:500}
+  .hero .store-desc{font-size:15px;color:var(--text-muted);max-width:620px;margin:0 auto 28px}
+  .badge{display:inline-block;background:var(--accent);color:#fff;padding:6px 18px;border-radius:20px;font-size:13px;font-weight:600;letter-spacing:.5px}
+
+  .section{padding:60px 24px}
+  .section-title{text-align:center;font-size:32px;font-weight:700;margin-bottom:12px}
+  .section-sub{text-align:center;color:var(--text-muted);margin-bottom:40px;font-size:15px}
+
+  .tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:1100px;margin:0 auto}
+  .tool-card{background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:28px;transition:transform .2s,box-shadow .2s}
+  .tool-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(20,184,166,.15)}
+  .tool-card .icon{font-size:32px;margin-bottom:12px}
+  .tool-card h3{font-size:17px;font-weight:700;margin-bottom:6px;color:#fff}
+  .tool-card p{font-size:13px;color:var(--text-muted);line-height:1.5}
+  .tool-card .tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .tool-card .tag{background:rgba(20,184,166,.12);color:var(--accent);padding:3px 10px;border-radius:8px;font-size:11px;font-weight:600}
+
+  .flow{display:flex;align-items:flex-start;justify-content:center;gap:0;max-width:900px;margin:0 auto;flex-wrap:wrap}
+  .flow-step{text-align:center;flex:1;min-width:160px;max-width:200px;position:relative;padding:0 10px}
+  .flow-step:not(:last-child)::after{content:'';position:absolute;top:28px;right:-10px;width:20px;height:2px;background:var(--accent);opacity:.5}
+  .flow-num{width:56px;height:56px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin:0 auto 14px;color:#fff}
+  .flow-step h4{font-size:14px;font-weight:700;margin-bottom:4px;color:#fff}
+  .flow-step p{font-size:12px;color:var(--text-muted)}
+
+  .mock-section{display:grid;grid-template-columns:1fr 1fr;gap:32px;max-width:1000px;margin:0 auto}
+  .mock{background:#142220;border:1px solid var(--card-border);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+  .mock-bar{background:#0f1a18;padding:8px 14px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted)}
+  .mock-dot{width:8px;height:8px;border-radius:50%}
+  .mock-dot.r{background:#ef4444}.mock-dot.y{background:#eab308}.mock-dot.g{background:#22c55e}
+  .mock-body{padding:18px}
+  .mock-label{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+  .mock-pill{background:rgba(20,184,166,.15);color:var(--accent);padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600}
+  .mock-line{height:8px;border-radius:4px;background:rgba(255,255,255,.06)}
+  .mock-line.w60{width:60%}.mock-line.w80{width:80%}.mock-line.w45{width:45%}.mock-line.w70{width:70%}
+  .mock-btn{background:var(--accent);color:#fff;border:none;padding:6px 16px;border-radius:8px;font-size:11px;font-weight:600;margin-top:8px}
+
+  .score-bar{height:12px;border-radius:6px;background:linear-gradient(90deg,#22c55e 0%,#eab308 40%,#ef4444 80%);margin:8px 0;position:relative}
+  .score-marker{position:absolute;top:-4px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+
+  .risk-badge{padding:4px 12px;border-radius:6px;font-size:11px;font-weight:700;color:#fff;display:inline-block}
+  .risk-badge.safe{background:#22c55e}
+  .risk-badge.caution{background:#eab308;color:#000}
+  .risk-badge.warning{background:#f97316}
+  .risk-badge.danger{background:#ef4444}
+
+  .features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:900px;margin:0 auto}
+  .feat{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:16px}
+  .feat .fi{font-size:22px;flex-shrink:0}
+  .feat h4{font-size:14px;font-weight:700;color:#fff;margin-bottom:2px}
+  .feat p{font-size:12px;color:var(--text-muted)}
+
+  .release{max-width:700px;margin:0 auto}
+  .release-item{border-left:3px solid var(--accent);padding:12px 20px;margin-bottom:16px;background:var(--card);border-radius:0 12px 12px 0}
+  .release-item .ver{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+  .release-item p{font-size:13px;color:var(--text-muted)}
+
+  .store-listing{background:#0f1a18;border:2px solid var(--card-border);border-radius:16px;padding:36px;max-width:800px;margin:0 auto}
+  .store-listing h3{font-size:18px;font-weight:700;margin-bottom:16px;color:var(--accent)}
+  .store-listing ul{list-style:none;padding:0}
+  .store-listing li{padding:6px 0;font-size:14px;color:var(--text-muted);border-bottom:1px solid rgba(255,255,255,.04)}
+  .store-listing li::before{content:'✓ ';color:var(--accent);font-weight:700}
+  .copy-hint{text-align:center;margin-top:16px;font-size:12px;color:var(--text-muted);opacity:.6}
+
+  @media(max-width:768px){
+    .tools-grid,.mock-section,.features-grid{grid-template-columns:1fr}
+    .hero h1{font-size:32px}
+    .flow{flex-direction:column;align-items:center}
+    .flow-step::after{display:none}
+  }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-icon">&#128373;</div>
+  <h1>Contextify</h1>
+  <p class="tagline">AI Text Decoder</p>
+  <p class="store-desc">Decode any text instantly. Detect manipulation, explain contracts, translate jargon, and identify red flags with AI.</p>
+  <span class="badge">CHROME EXTENSION</span>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">See What Text Really Means</h2>
+    <p class="section-sub">AI-powered analysis that reveals manipulation, hidden meanings, and red flags in any text.</p>
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="icon">&#127919;</div>
+        <h3>Manipulation Score</h3>
+        <p>Get a 0-100 manipulation score for any text. Instantly know if someone is trying to influence you.</p>
+        <div class="tags"><span class="tag">0-100 Score</span><span class="tag">AI Analysis</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="icon">&#128680;</div>
+        <h3>Risk Levels</h3>
+        <p>Four-tier risk classification: Safe, Caution, Warning, and Danger with color-coded indicators.</p>
+        <div class="tags"><span class="tag">Safe</span><span class="tag">Caution</span><span class="tag">Warning</span><span class="tag">Danger</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="icon">&#128681;</div>
+        <h3>Red Flags</h3>
+        <p>Identified red flags with severity levels. Know exactly what to watch out for in each passage.</p>
+        <div class="tags"><span class="tag">Severity</span><span class="tag">Flagged Text</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="icon">&#128065;</div>
+        <h3>Hidden Meanings</h3>
+        <p>AI reveals what the text actually implies versus what it literally says.</p>
+        <div class="tags"><span class="tag">Subtext</span><span class="tag">Implications</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="icon">&#127908;</div>
+        <h3>Tone Analysis</h3>
+        <p>Understand the emotional tone and intent behind any message or document.</p>
+        <div class="tags"><span class="tag">Tone</span><span class="tag">Intent</span><span class="tag">Emotion</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="icon">&#128172;</div>
+        <h3>Suggested Responses</h3>
+        <p>Get AI-generated response suggestions when dealing with manipulative or tricky messages.</p>
+        <div class="tags"><span class="tag">Counter</span><span class="tag">Neutral</span><span class="tag">Assertive</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="background:linear-gradient(180deg,rgba(20,184,166,.04),transparent)">
+  <div class="container">
+    <h2 class="section-title">How It Works</h2>
+    <p class="section-sub">Decode any text in 3 simple steps, right from the page.</p>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <h4>Select Text</h4>
+        <p>Highlight any text on any webpage</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <h4>Right-Click Decode</h4>
+        <p>Choose "Decode with Contextify" from the context menu</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <h4>Floating Tooltip</h4>
+        <p>See manipulation score in a floating tooltip (Shadow DOM)</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <h4>Full Analysis</h4>
+        <p>Click for complete breakdown: red flags, tone, responses</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">See It In Action</h2>
+    <p class="section-sub">Inline analysis that doesn't interrupt your reading flow.</p>
+    <div class="mock-section">
+      <div class="mock">
+        <div class="mock-bar"><span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span>&nbsp; Floating Tooltip</div>
+        <div class="mock-body">
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;margin-bottom:14px">
+            <div class="mock-line w80" style="margin-bottom:6px"></div>
+            <div class="mock-line w60" style="margin-bottom:6px;background:rgba(20,184,166,.2)"></div>
+            <div class="mock-line w70"></div>
+          </div>
+          <div style="background:rgba(20,184,166,.08);border:1px solid rgba(20,184,166,.2);border-radius:10px;padding:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <span style="font-size:13px;font-weight:700;color:#fff">Manipulation Score</span>
+              <span style="font-size:18px;font-weight:800;color:#f97316">72</span>
+            </div>
+            <div class="score-bar"><div class="score-marker" style="left:70%"></div></div>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              <span class="risk-badge warning">WARNING</span>
+              <span class="mock-pill" style="font-size:10px">Click for full analysis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock">
+        <div class="mock-bar"><span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span>&nbsp; Full Analysis</div>
+        <div class="mock-body">
+          <div class="mock-label">Red Flags (3 found)</div>
+          <div style="margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span class="risk-badge danger" style="font-size:9px;padding:2px 8px">HIGH</span><span style="font-size:11px;color:var(--text-muted)">False urgency pressure</span></div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span class="risk-badge warning" style="font-size:9px;padding:2px 8px">MED</span><span style="font-size:11px;color:var(--text-muted)">Guilt-trip language</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><span class="risk-badge caution" style="font-size:9px;padding:2px 8px">LOW</span><span style="font-size:11px;color:var(--text-muted)">Vague commitments</span></div>
+          </div>
+          <div class="mock-label">Suggested Responses</div>
+          <div class="mock-line w80" style="margin-bottom:6px"></div>
+          <div class="mock-line w60"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="background:linear-gradient(180deg,rgba(20,184,166,.04),transparent)">
+  <div class="container">
+    <h2 class="section-title">Feature Highlights</h2>
+    <p class="section-sub">Powerful text analysis, seamlessly integrated into your browser.</p>
+    <div class="features-grid">
+      <div class="feat"><span class="fi">&#127919;</span><div><h4>Manipulation Score</h4><p>0-100 score revealing how manipulative any text passage is.</p></div></div>
+      <div class="feat"><span class="fi">&#128433;</span><div><h4>Right-Click Decode</h4><p>Select text, right-click, and decode instantly from any page.</p></div></div>
+      <div class="feat"><span class="fi">&#128172;</span><div><h4>Floating Tooltip</h4><p>Shadow DOM tooltip that shows results without leaving the page.</p></div></div>
+      <div class="feat"><span class="fi">&#127912;</span><div><h4>Dark &amp; Light Theme</h4><p>Automatic theme detection with manual toggle option.</p></div></div>
+      <div class="feat"><span class="fi">&#128681;</span><div><h4>Severity Red Flags</h4><p>Each red flag tagged with severity level for quick triage.</p></div></div>
+      <div class="feat"><span class="fi">&#128172;</span><div><h4>Smart Responses</h4><p>AI-generated counter-responses for manipulative messages.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">What's New</h2>
+    <p class="section-sub">Latest updates and improvements.</p>
+    <div class="release">
+      <div class="release-item"><div class="ver">v1.2.0 &mdash; Latest</div><p>Suggested responses feature. Improved floating tooltip with Shadow DOM isolation. Dark theme improvements.</p></div>
+      <div class="release-item"><div class="ver">v1.1.0</div><p>Red flag severity levels. Tone analysis improvements. Performance optimization for long text passages.</p></div>
+      <div class="release-item"><div class="ver">v1.0.0</div><p>Initial release with manipulation score, risk levels, hidden meanings, and right-click decode.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="background:linear-gradient(180deg,rgba(20,184,166,.06),transparent)">
+  <div class="container">
+    <h2 class="section-title">Chrome Web Store Listing</h2>
+    <p class="section-sub">Copy-paste ready feature list for your store description.</p>
+    <div class="store-listing">
+      <h3>Feature List</h3>
+      <ul>
+        <li>AI manipulation score (0-100) for any selected text</li>
+        <li>Four risk levels: Safe, Caution, Warning, Danger</li>
+        <li>Red flag detection with severity classification</li>
+        <li>Hidden meaning and subtext analysis</li>
+        <li>Tone and intent analysis</li>
+        <li>AI-generated suggested responses for manipulative text</li>
+        <li>Right-click context menu: select text and decode instantly</li>
+        <li>Floating tooltip with Shadow DOM (no page interference)</li>
+        <li>Full analysis panel with detailed breakdown</li>
+        <li>Dark and Light theme support</li>
+        <li>Works on any webpage: emails, contracts, messages, articles</li>
+      </ul>
+      <p class="copy-hint">Select all text above and copy for your Chrome Web Store listing</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
