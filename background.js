@@ -1,6 +1,6 @@
 // Contextify — Background Service Worker (Manifest V3)
 
-const API_URL = 'https://sai.sharedllm.com/v1/chat/completions';
+const API_URL = 'https://contextify-v2-api.vercel.app/api/analyze';
 const MODEL = 'gpt-oss:120b';
 const FREE_LIMIT = 3;
 

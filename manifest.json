@@ -4,7 +4,7 @@
   "description": "Decode any text instantly. Detect manipulation, explain contracts, translate jargon.",
   "version": "1.1.0",
   "permissions": ["contextMenus", "activeTab", "storage", "identity"],
-  "host_permissions": ["https://sai.sharedllm.com/*"],
+  "host_permissions": ["https://contextify-v2-api.vercel.app/*", "https://sai.sharedllm.com/*"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
