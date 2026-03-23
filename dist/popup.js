@@ -39,39 +39,26 @@
   let currentResult = null;
   let previousView = 'input';
 
-  // ---- Google Sign-In using chrome.identity ----
+  // ---- Google Sign-In using chrome.identity.getAuthToken ----
   async function doGoogleSignIn() {
     try {
-      // Use chrome.identity.launchWebAuthFlow for Google OAuth
-      const redirectURL = chrome.identity.getRedirectURL();
-      const clientId = '967175964103-dienvsufqoar9f07rsf9ibpliqk57u4n.apps.googleusercontent.com';
-      const authURL = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&response_type=token&redirect_uri=${encodeURIComponent(redirectURL)}&scope=openid%20email%20profile`;
-
-      const responseURL = await new Promise((resolve, reject) => {
-        chrome.identity.launchWebAuthFlow(
-          { url: authURL, interactive: true },
-          (responseUrl) => {
-            if (chrome.runtime.lastError) {
-              reject(new Error(chrome.runtime.lastError.message));
-            } else {
-              resolve(responseUrl);
-            }
+      // Use chrome.identity.getAuthToken — native Chrome API
+      // Uses oauth2 config from manifest.json, no redirect URI needed
+      const token = await new Promise((resolve, reject) => {
+        chrome.identity.getAuthToken({ interactive: true }, (token) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else if (!token) {
+            reject(new Error('No token received'));
+          } else {
+            resolve(token);
           }
-        );
+        });
       });
 
-      // Extract access token from response URL
-      const url = new URL(responseURL);
-      const hashParams = new URLSearchParams(url.hash.substring(1));
-      const accessToken = hashParams.get('access_token');
-
-      if (!accessToken) {
-        throw new Error('No access token received');
-      }
-
-      // Fetch user info from Google API
+      // Fetch user info from Google API using the token
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       if (!response.ok) {
@@ -105,6 +92,8 @@
       console.error('Sign-in error:', err);
       if (err.message.includes('canceled') || err.message.includes('cancelled') || err.message.includes('closed')) {
         showToast('Sign-in cancelled');
+      } else if (err.message.includes('OAuth2 not granted')) {
+        showToast('Permission denied. Please allow access.');
       } else {
         showToast('Sign-in failed: ' + err.message);
       }
@@ -114,14 +103,17 @@
 
   async function doSignOut() {
     try {
-      // Revoke the token
-      chrome.identity.getAuthToken({ interactive: false }, (token) => {
+      // Remove cached token
+      try {
+        const token = await new Promise((resolve) => {
+          chrome.identity.getAuthToken({ interactive: false }, resolve);
+        });
         if (token) {
-          chrome.identity.removeCachedAuthToken({ token }, () => {
-            fetch(`https://accounts.google.com/o/oauth2/revoke?token=${token}`);
+          await new Promise((resolve) => {
+            chrome.identity.removeCachedAuthToken({ token }, resolve);
           });
         }
-      });
+      } catch (_) {}
 
       await chrome.storage.local.set({
         isSignedIn: false,
