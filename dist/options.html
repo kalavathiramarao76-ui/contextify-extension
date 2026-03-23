@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contextify — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="16.5" y1="16.5" x2="22" y2="22"/>
+          <path d="M11 8v6M8 11h6" opacity="0.5"/>
+        </svg>
+        <h1>Contextify</h1>
+        <span class="version">v1.1.0</span>
+      </div>
+      <p class="tagline">AI Text Decoder — Settings</p>
+    </header>
+
+    <!-- Account Section -->
+    <section class="card">
+      <h2 class="card-heading">Account</h2>
+      <div id="accountInfo">
+        <div id="signedInInfo" style="display:none">
+          <p class="field-status" id="accountStatus">Signed in</p>
+          <p class="field-help" id="accountEmail"></p>
+          <button class="btn-danger" id="optSignOut" style="margin-top:8px">Sign Out</button>
+        </div>
+        <div id="notSignedInInfo">
+          <p class="field-help">Not signed in. Sign in from the popup for unlimited access.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Theme Section -->
+    <section class="card">
+      <h2 class="card-heading">Appearance</h2>
+      <div class="field">
+        <label>Theme</label>
+        <div class="theme-selector">
+          <button class="theme-option active" data-theme="system">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            System
+          </button>
+          <button class="theme-option" data-theme="light">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            Light
+          </button>
+          <button class="theme-option" data-theme="dark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            Dark
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section -->
+    <section class="card">
+      <h2 class="card-heading">Analysis History</h2>
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-number" id="totalCount">0</span>
+          <span class="stat-desc">Total analyses</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" id="historyCount">0</span>
+          <span class="stat-desc">In history</span>
+        </div>
+      </div>
+      <div class="history-list" id="historyList">
+        <p class="empty-state">No analysis history yet.</p>
+      </div>
+      <button class="btn-danger" id="clearHistory">Clear History</button>
+    </section>
+
+    <!-- Privacy Section -->
+    <section class="card">
+      <h2 class="card-heading">Privacy & Info</h2>
+      <div class="info-list">
+        <div class="info-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Your text is sent to SharedLLM AI for analysis. Nothing is stored on our servers.</span>
+        </div>
+        <div class="info-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>No API key required. The service is free with Google sign-in.</span>
+        </div>
+        <div class="info-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Contextify v1.1.0 — Powered by SharedLLM</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

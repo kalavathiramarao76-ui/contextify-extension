@@ -1,0 +1,65 @@
+name: Build Extension Dist
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create dist folder
+        run: |
+          rm -rf dist
+          mkdir -p dist/icons
+
+          # Copy extension files
+          cp manifest.json dist/
+          cp background.js dist/
+          cp content.js dist/
+          cp content.css dist/
+          cp popup.html dist/
+          cp popup.js dist/
+          cp popup.css dist/
+          cp options.html dist/
+          cp options.js dist/
+          cp options.css dist/
+
+          # Copy icons
+          cp icons/icon16.png dist/icons/
+          cp icons/icon48.png dist/icons/
+          cp icons/icon128.png dist/icons/
+          cp icons/logo.svg dist/icons/
+
+          echo "✅ Dist folder created"
+          ls -la dist/
+
+      - name: Create Chrome Web Store ZIP
+        run: |
+          cd dist
+          zip -r ../contextify-extension.zip .
+          cd ..
+          echo "✅ ZIP created: $(du -h contextify-extension.zip | cut -f1)"
+
+      - name: Commit dist folder
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add dist/
+          git diff --cached --quiet && echo "No changes to dist" || (git commit -m "Auto-build: update dist folder" && git push)
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contextify-extension-zip
+          path: contextify-extension.zip
+
+      - name: Upload dist folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: contextify-extension-dist
+          path: dist/
