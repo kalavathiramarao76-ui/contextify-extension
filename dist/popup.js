@@ -42,20 +42,36 @@
   // ---- Google Sign-In using chrome.identity ----
   async function doGoogleSignIn() {
     try {
-      // Use chrome.identity to get Google user info
-      const token = await new Promise((resolve, reject) => {
-        chrome.identity.getAuthToken({ interactive: true }, (token) => {
-          if (chrome.runtime.lastError) {
-            reject(new Error(chrome.runtime.lastError.message));
-          } else {
-            resolve(token);
+      // Use chrome.identity.launchWebAuthFlow for Google OAuth
+      const redirectURL = chrome.identity.getRedirectURL();
+      const clientId = '967175964103-v7q5q4v8j9k8j9k8j9k8j9k8j9k8j9k8.apps.googleusercontent.com';
+      const authURL = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&response_type=token&redirect_uri=${encodeURIComponent(redirectURL)}&scope=openid%20email%20profile`;
+
+      const responseURL = await new Promise((resolve, reject) => {
+        chrome.identity.launchWebAuthFlow(
+          { url: authURL, interactive: true },
+          (responseUrl) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+            } else {
+              resolve(responseUrl);
+            }
           }
-        });
+        );
       });
+
+      // Extract access token from response URL
+      const url = new URL(responseURL);
+      const hashParams = new URLSearchParams(url.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+
+      if (!accessToken) {
+        throw new Error('No access token received');
+      }
 
       // Fetch user info from Google API
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${accessToken}` }
       });
 
       if (!response.ok) {
@@ -87,7 +103,7 @@
       return true;
     } catch (err) {
       console.error('Sign-in error:', err);
-      if (err.message.includes('canceled') || err.message.includes('cancelled')) {
+      if (err.message.includes('canceled') || err.message.includes('cancelled') || err.message.includes('closed')) {
         showToast('Sign-in cancelled');
       } else {
         showToast('Sign-in failed: ' + err.message);
@@ -141,7 +157,7 @@
 
     // Update settings user profile
     const userProfileEl = $('#userProfile');
-    const settingsSignInArea = $('#settingsSignInArea');
+    const settingsSignInArea = $('#notSignedIn');
     if (userProfileEl && settingsSignInArea) {
       if (isSignedIn && userInfo) {
         userProfileEl.classList.remove('hidden');
@@ -205,7 +221,7 @@
       async (response) => {
         if (!response) {
           showView('error');
-          const errMsg = $('#errorMessage');
+          const errMsg = $('#errorText');
           if (errMsg) errMsg.textContent = 'No response from background. Try reloading the extension.';
           return;
         }
@@ -216,7 +232,7 @@
             return;
           }
           showView('error');
-          const errMsg = $('#errorMessage');
+          const errMsg = $('#errorText');
           if (errMsg) errMsg.textContent = response.error;
           return;
         }
@@ -236,48 +252,64 @@
 
   // ---- Display Result ----
   function displayResult(data) {
-    // Summary
-    const summaryEl = $('#resultSummary');
+    // Summary (HTML id: summaryText)
+    const summaryEl = $('#summaryText');
     if (summaryEl) summaryEl.textContent = data.summary || 'No summary available.';
 
-    // Risk level
-    const riskEl = $('#riskLevel');
-    if (riskEl) {
-      const risk = (data.riskLevel || 'safe').toLowerCase();
-      riskEl.textContent = risk.charAt(0).toUpperCase() + risk.slice(1);
-      riskEl.className = `risk-badge risk-${risk}`;
+    // Risk banner (HTML ids: riskBanner, riskIcon, riskLabel)
+    const riskBanner = $('#riskBanner');
+    const riskIcon = $('#riskIcon');
+    const riskLabel = $('#riskLabel');
+    const risk = (data.riskLevel || 'safe').toLowerCase();
+    if (riskBanner) {
+      riskBanner.className = 'risk-banner risk-banner-' + risk;
+    }
+    if (riskIcon) {
+      const icons = { safe: '✅', caution: '⚠️', warning: '🟠', danger: '🔴' };
+      riskIcon.textContent = icons[risk] || '✅';
+    }
+    if (riskLabel) {
+      riskLabel.textContent = risk.charAt(0).toUpperCase() + risk.slice(1);
     }
 
-    // Manipulation score
-    const scoreEl = $('#manipulationScore');
+    // Manipulation score (HTML ids: scoreValue, scoreRing, scoreDesc)
+    const scoreEl = $('#scoreValue');
     const scoreRing = $('#scoreRing');
+    const scoreDesc = $('#scoreDesc');
     const score = data.manipulationScore || 0;
     if (scoreEl) scoreEl.textContent = score;
+    if (scoreDesc) {
+      if (score <= 25) scoreDesc.textContent = 'Low risk — looks safe';
+      else if (score <= 50) scoreDesc.textContent = 'Moderate — some concerns';
+      else if (score <= 75) scoreDesc.textContent = 'High — be cautious';
+      else scoreDesc.textContent = 'Very high — proceed with care';
+    }
     if (scoreRing) {
-      const circumference = 2 * Math.PI * 36;
+      // SVG circle radius is 52 in the HTML
+      const radius = 52;
+      const circumference = 2 * Math.PI * radius;
       const offset = circumference - (score / 100) * circumference;
       scoreRing.style.strokeDasharray = circumference;
       scoreRing.style.strokeDashoffset = offset;
-      // Color based on score
       if (score <= 25) scoreRing.style.stroke = '#10B981';
       else if (score <= 50) scoreRing.style.stroke = '#F59E0B';
       else if (score <= 75) scoreRing.style.stroke = '#F97316';
       else scoreRing.style.stroke = '#EF4444';
     }
 
-    // Key points
-    const keyPointsEl = $('#keyPoints');
+    // Key points (HTML id: keyPointsList)
+    const keyPointsEl = $('#keyPointsList');
     if (keyPointsEl && data.keyPoints) {
       keyPointsEl.innerHTML = data.keyPoints
         .map((p) => `<li>${escapeHTML(p)}</li>`)
         .join('');
     }
 
-    // Red flags
-    const flagsEl = $('#redFlags');
+    // Red flags (HTML id: flagsList)
+    const flagsEl = $('#flagsList');
     if (flagsEl && data.flags) {
       if (data.flags.length === 0) {
-        flagsEl.innerHTML = '<p class="no-flags">No red flags detected</p>';
+        flagsEl.innerHTML = '<p class="no-flags">No red flags detected ✅</p>';
       } else {
         flagsEl.innerHTML = data.flags
           .map(
@@ -296,20 +328,24 @@
       }
     }
 
-    // Hidden meanings
-    const hiddenEl = $('#hiddenMeanings');
+    // Hidden meanings (HTML id: hiddenList)
+    const hiddenEl = $('#hiddenList');
     if (hiddenEl && data.hiddenMeanings) {
-      hiddenEl.innerHTML = data.hiddenMeanings
-        .map((m) => `<li>${escapeHTML(m)}</li>`)
-        .join('');
+      if (data.hiddenMeanings.length === 0) {
+        hiddenEl.innerHTML = '<li>None detected</li>';
+      } else {
+        hiddenEl.innerHTML = data.hiddenMeanings
+          .map((m) => `<li>${escapeHTML(m)}</li>`)
+          .join('');
+      }
     }
 
-    // Tone
-    const toneEl = $('#toneAnalysis');
+    // Tone (HTML id: toneValue)
+    const toneEl = $('#toneValue');
     if (toneEl) toneEl.textContent = data.toneAnalysis || 'N/A';
 
-    // Suggested response
-    const suggestedEl = $('#suggestedResponse');
+    // Suggested response (HTML id: suggestedText)
+    const suggestedEl = $('#suggestedText');
     if (suggestedEl) suggestedEl.textContent = data.suggestedResponse || 'N/A';
   }
 
@@ -470,7 +506,7 @@
         showView('auth');
       } else {
         showView('error');
-        const errMsg = $('#errorMessage');
+        const errMsg = $('#errorText');
         if (errMsg) errMsg.textContent = contextifyError;
       }
       await chrome.storage.local.remove(['contextifyError']);
