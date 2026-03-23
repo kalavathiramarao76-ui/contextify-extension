@@ -2,9 +2,17 @@
   "manifest_version": 3,
   "name": "Contextify — AI Text Decoder",
   "description": "Decode any text instantly. Detect manipulation, explain contracts, translate jargon.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "permissions": ["contextMenus", "activeTab", "storage", "identity"],
-  "host_permissions": ["https://contextify-v2-api.vercel.app/*", "https://sai.sharedllm.com/*"],
+  "host_permissions": [
+    "https://contextify-v2-api.vercel.app/*",
+    "https://sai.sharedllm.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "oauth2": {
+    "client_id": "967175964103-v7q5q4v8j9k8j9k8j9k8j9k8j9k8j9k8.apps.googleusercontent.com",
+    "scopes": ["openid", "email", "profile"]
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
