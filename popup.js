@@ -3,6 +3,28 @@
 (function () {
   'use strict';
 
+  // Firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyA8_NLsIU-daIZpNmuuAHGDI0ihDrBDqnM",
+    authDomain: "app1-99b5a.firebaseapp.com",
+    projectId: "app1-99b5a",
+    storageBucket: "app1-99b5a.firebasestorage.app",
+    messagingSenderId: "967175964103",
+    appId: "1:967175964103:web:9aa30081b8538660c6c5e2"
+  };
+
+  // Initialize Firebase
+  let firebaseApp = null;
+  let firebaseAuth = null;
+  try {
+    if (typeof firebase !== 'undefined') {
+      firebaseApp = firebase.initializeApp(firebaseConfig);
+      firebaseAuth = firebase.auth();
+    }
+  } catch (e) {
+    console.warn('Firebase init error:', e);
+  }
+
   // DOM Elements
   const $ = (sel) => document.querySelector(sel);
   const views = {
@@ -10,17 +32,14 @@
     loading: $('#loadingView'),
     result: $('#resultView'),
     error: $('#errorView'),
-    settings: $('#settingsView')
+    settings: $('#settingsView'),
+    auth: $('#authView')
   };
 
   const textInput = $('#textInput');
   const analyzeBtn = $('#analyzeBtn');
   const settingsBtn = $('#settingsBtn');
   const settingsBackBtn = $('#settingsBackBtn');
-  const apiKeyInput = $('#apiKeyInput');
-  const toggleApiKey = $('#toggleApiKey');
-  const saveApiKeyBtn = $('#saveApiKeyBtn');
-  const apiKeyStatus = $('#apiKeyStatus');
   const analysisCountEl = $('#analysisCount');
   const newAnalysisBtn = $('#newAnalysisBtn');
   const copyAnalysisBtn = $('#copyAnalysisBtn');
@@ -29,9 +48,116 @@
   const errorRetryBtn = $('#errorRetryBtn');
   const openOptionsBtn = $('#openOptionsBtn');
   const toast = $('#toast');
+  const googleSignInBtn = $('#googleSignInBtn');
+  const settingsSignInBtn = $('#settingsSignInBtn');
+  const signOutBtn = $('#signOutBtn');
+  const usageBanner = $('#usageBanner');
+  const usageBannerText = $('#usageBannerText');
+  const usageBannerFill = $('#usageBannerFill');
 
   let currentResult = null;
   let previousView = 'input';
+
+  // ---- Google Sign-In ----
+  async function doGoogleSignIn() {
+    try {
+      if (!firebaseAuth) {
+        showToast('Sign-in not available. Firebase not loaded.');
+        return false;
+      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      const result = await firebaseAuth.signInWithPopup(provider);
+      const user = result.user;
+      const userInfo = {
+        displayName: user.displayName || 'User',
+        email: user.email || '',
+        photoURL: user.photoURL || ''
+      };
+
+      // Store in chrome storage
+      await chrome.storage.local.set({
+        isSignedIn: true,
+        userInfo: userInfo
+      });
+
+      // Notify background
+      chrome.runtime.sendMessage({
+        type: 'CONTEXTIFY_SIGN_IN',
+        userInfo: userInfo
+      });
+
+      showToast('Signed in successfully!');
+      updateAuthUI();
+      return true;
+    } catch (err) {
+      console.error('Sign-in error:', err);
+      if (err.code === 'auth/popup-closed-by-user') {
+        showToast('Sign-in cancelled');
+      } else {
+        showToast('Sign-in failed: ' + (err.message || 'Unknown error'));
+      }
+      return false;
+    }
+  }
+
+  async function doSignOut() {
+    try {
+      if (firebaseAuth) {
+        await firebaseAuth.signOut();
+      }
+      await chrome.storage.local.set({
+        isSignedIn: false,
+        userInfo: null
+      });
+      chrome.runtime.sendMessage({ type: 'CONTEXTIFY_SIGN_OUT' });
+      showToast('Signed out');
+      updateAuthUI();
+    } catch (err) {
+      console.error('Sign-out error:', err);
+    }
+  }
+
+  async function updateAuthUI() {
+    const { isSignedIn = false, usageCount = 0, userInfo = null } = await chrome.storage.local.get(['isSignedIn', 'usageCount', 'userInfo']);
+
+    // Update usage banner
+    if (!isSignedIn && usageCount < 3) {
+      usageBanner.classList.remove('hidden');
+      const remaining = 3 - usageCount;
+      usageBannerText.textContent = `${usageCount}/3 free uses`;
+      usageBannerFill.style.width = `${(usageCount / 3) * 100}%`;
+    } else if (isSignedIn) {
+      usageBanner.classList.add('hidden');
+    } else {
+      usageBanner.classList.remove('hidden');
+      usageBannerText.textContent = '3/3 free uses';
+      usageBannerFill.style.width = '100%';
+    }
+
+    // Update settings account section
+    const userProfile = $('#userProfile');
+    const notSignedIn = $('#notSignedIn');
+    const settingsUsageText = $('#settingsUsageText');
+
+    if (isSignedIn && userInfo) {
+      userProfile.classList.remove('hidden');
+      notSignedIn.classList.add('hidden');
+      $('#userName').textContent = userInfo.displayName || 'User';
+      $('#userEmail').textContent = userInfo.email || '';
+      const avatarEl = $('#userAvatar');
+      if (userInfo.photoURL) {
+        avatarEl.src = userInfo.photoURL;
+        avatarEl.style.display = 'block';
+      } else {
+        avatarEl.style.display = 'none';
+      }
+    } else {
+      userProfile.classList.add('hidden');
+      notSignedIn.classList.remove('hidden');
+      const remaining = Math.max(0, 3 - usageCount);
+      settingsUsageText.textContent = `${remaining}/3 free uses remaining.`;
+    }
+  }
 
   // ---- Theme Management ----
   async function initTheme() {
@@ -53,14 +179,20 @@
   // ---- View Management ----
   function showView(name) {
     Object.entries(views).forEach(([key, el]) => {
-      el.classList.toggle('hidden', key !== name);
+      if (el) el.classList.toggle('hidden', key !== name);
     });
     // Show/hide header based on view
     const header = $('.header');
-    if (name === 'settings') {
+    if (name === 'settings' || name === 'auth') {
       header.classList.add('hidden');
     } else {
       header.classList.remove('hidden');
+    }
+    // Show/hide usage banner
+    if (name === 'input') {
+      updateAuthUI();
+    } else {
+      usageBanner.classList.add('hidden');
     }
   }
 
@@ -75,6 +207,7 @@
   // ---- Init ----
   async function init() {
     await initTheme();
+    await updateAuthUI();
 
     // Check for pending result from context menu
     const stored = await chrome.storage.local.get([
@@ -87,10 +220,13 @@
     } else if (stored.contextifyResult) {
       textInput.value = stored.contextifyInput || '';
       displayResult(stored.contextifyResult);
-      // Clear stored result
       await chrome.storage.local.remove(['contextifyResult', 'contextifyInput', 'contextifyError']);
     } else if (stored.contextifyError) {
-      showError(stored.contextifyError);
+      if (stored.contextifyError === 'FREE_LIMIT_REACHED') {
+        showView('auth');
+      } else {
+        showError(stored.contextifyError);
+      }
       await chrome.storage.local.remove(['contextifyError', 'contextifyInput']);
     } else {
       showView('input');
@@ -111,7 +247,11 @@
         displayResult(stored.contextifyResult);
         await chrome.storage.local.remove(['contextifyResult', 'contextifyInput', 'contextifyError', 'contextifyLoading']);
       } else if (stored.contextifyError) {
-        showError(stored.contextifyError);
+        if (stored.contextifyError === 'FREE_LIMIT_REACHED') {
+          showView('auth');
+        } else {
+          showError(stored.contextifyError);
+        }
         await chrome.storage.local.remove(['contextifyError', 'contextifyInput', 'contextifyLoading']);
       }
     };
@@ -119,14 +259,9 @@
   }
 
   async function loadSettingsData() {
-    const { groqApiKey, analysisCount = 0, theme = 'system' } = await chrome.storage.sync.get([
-      'groqApiKey', 'analysisCount', 'theme'
+    const { analysisCount = 0, theme = 'system' } = await chrome.storage.sync.get([
+      'analysisCount', 'theme'
     ]);
-    if (groqApiKey) {
-      apiKeyInput.value = groqApiKey;
-      apiKeyStatus.textContent = 'API key saved';
-      apiKeyStatus.classList.remove('error');
-    }
     analysisCountEl.textContent = analysisCount;
   }
 
@@ -147,9 +282,14 @@
           return;
         }
         if (response.error) {
-          showError(response.error);
+          if (response.error === 'FREE_LIMIT_REACHED') {
+            showView('auth');
+          } else {
+            showError(response.error);
+          }
         } else {
           displayResult(response.data);
+          updateAuthUI();
         }
       }
     );
@@ -167,10 +307,10 @@
 
     banner.className = 'risk-banner';
     const riskConfig = {
-      safe: { class: 'safe', icon: '\u2705', label: 'Safe — Low Risk' },
-      caution: { class: 'caution', icon: '\u26A0\uFE0F', label: 'Caution — Moderate Risk' },
-      warning: { class: 'warning', icon: '\uD83D\uDEA8', label: 'Warning — High Risk' },
-      danger: { class: 'danger', icon: '\uD83D\uDED1', label: 'Danger — Critical Risk' }
+      safe: { class: 'safe', icon: '\u2705', label: 'Safe \u2014 Low Risk' },
+      caution: { class: 'caution', icon: '\u26A0\uFE0F', label: 'Caution \u2014 Moderate Risk' },
+      warning: { class: 'warning', icon: '\uD83D\uDEA8', label: 'Warning \u2014 High Risk' },
+      danger: { class: 'danger', icon: '\uD83D\uDED1', label: 'Danger \u2014 Critical Risk' }
     };
     const risk = riskConfig[data.riskLevel] || riskConfig.safe;
     banner.classList.add(risk.class);
@@ -193,7 +333,6 @@
     else if (score > 25) scoreColor = '#F59E0B';
 
     ring.style.stroke = scoreColor;
-    // Animate after a brief delay
     setTimeout(() => {
       ring.style.strokeDashoffset = offset;
     }, 100);
@@ -376,34 +515,15 @@
 
   // Settings
   settingsBtn.addEventListener('click', () => {
-    previousView = Object.entries(views).find(([_, el]) => !el.classList.contains('hidden'))?.[0] || 'input';
+    previousView = Object.entries(views).find(([_, el]) => el && !el.classList.contains('hidden'))?.[0] || 'input';
     showView('settings');
     loadSettingsData();
+    updateAuthUI();
   });
 
   settingsBackBtn.addEventListener('click', () => {
     showView(previousView);
-    // Re-show header
     $('.header').classList.remove('hidden');
-  });
-
-  // API Key
-  toggleApiKey.addEventListener('click', () => {
-    const isPassword = apiKeyInput.type === 'password';
-    apiKeyInput.type = isPassword ? 'text' : 'password';
-  });
-
-  saveApiKeyBtn.addEventListener('click', async () => {
-    const key = apiKeyInput.value.trim();
-    if (!key) {
-      apiKeyStatus.textContent = 'Please enter an API key';
-      apiKeyStatus.classList.add('error');
-      return;
-    }
-    await chrome.storage.sync.set({ groqApiKey: key });
-    apiKeyStatus.textContent = 'API key saved successfully';
-    apiKeyStatus.classList.remove('error');
-    showToast('API key saved');
   });
 
   // Theme buttons
@@ -421,7 +541,6 @@
   newAnalysisBtn.addEventListener('click', () => {
     textInput.value = '';
     currentResult = null;
-    // Reset score ring
     $('#scoreRing').style.strokeDashoffset = '326.73';
     showView('input');
     textInput.focus();
@@ -469,6 +588,24 @@
   openOptionsBtn.addEventListener('click', (e) => {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
+  });
+
+  // Google Sign In buttons
+  googleSignInBtn.addEventListener('click', async () => {
+    const success = await doGoogleSignIn();
+    if (success) {
+      showView('input');
+      textInput.focus();
+    }
+  });
+
+  settingsSignInBtn.addEventListener('click', async () => {
+    await doGoogleSignIn();
+  });
+
+  // Sign Out
+  signOutBtn.addEventListener('click', async () => {
+    await doSignOut();
   });
 
   // ---- Start ----

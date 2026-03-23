@@ -1,7 +1,8 @@
 // Contextify — Background Service Worker (Manifest V3)
 
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = 'llama-3.3-70b-versatile';
+const API_URL = 'https://sai.sharedllm.com/v1/chat/completions';
+const MODEL = 'gpt-oss:120b';
+const FREE_LIMIT = 3;
 
 const SYSTEM_PROMPT = `You are Contextify AI. Analyze the given text thoroughly and return ONLY valid JSON (no markdown, no code fences). The JSON must have this exact structure:
 {
@@ -30,6 +31,24 @@ Rules:
 - Be thorough but concise
 - Focus on what matters to the reader`;
 
+// Check if user can use the API (free limit or signed in)
+async function checkUsageAllowed() {
+  const { usageCount = 0, isSignedIn = false } = await chrome.storage.local.get(['usageCount', 'isSignedIn']);
+  if (usageCount >= FREE_LIMIT && !isSignedIn) {
+    return { allowed: false, usageCount, isSignedIn };
+  }
+  return { allowed: true, usageCount, isSignedIn };
+}
+
+// Increment usage count (only if not signed in)
+async function incrementUsage() {
+  const { isSignedIn = false } = await chrome.storage.local.get('isSignedIn');
+  if (!isSignedIn) {
+    const { usageCount = 0 } = await chrome.storage.local.get('usageCount');
+    await chrome.storage.local.set({ usageCount: usageCount + 1 });
+  }
+}
+
 // Create context menu on install
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
@@ -44,6 +63,24 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'contextify-decode' && info.selectionText) {
     const text = info.selectionText.trim();
     if (!text) return;
+
+    // Check usage limit
+    const usage = await checkUsageAllowed();
+    if (!usage.allowed) {
+      await chrome.storage.local.set({
+        contextifyInput: text,
+        contextifyLoading: false,
+        contextifyResult: null,
+        contextifyError: 'FREE_LIMIT_REACHED'
+      });
+      try {
+        await chrome.tabs.sendMessage(tab.id, {
+          type: 'CONTEXTIFY_ERROR',
+          error: 'Free trial complete. Open Contextify to sign in with Google for unlimited access.'
+        });
+      } catch (e) {}
+      return;
+    }
 
     // Store the text and set loading state
     await chrome.storage.local.set({
@@ -83,6 +120,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         contextifyResult: result.data
       });
 
+      // Increment usage count
+      await incrementUsage();
+
       // Increment analysis count
       const { analysisCount = 0 } = await chrome.storage.sync.get('analysisCount');
       await chrome.storage.sync.set({ analysisCount: analysisCount + 1 });
@@ -104,31 +144,63 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // Handle messages from popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'CONTEXTIFY_ANALYZE') {
-    analyzeText(message.text).then(async (result) => {
+    (async () => {
+      // Check usage limit
+      const usage = await checkUsageAllowed();
+      if (!usage.allowed) {
+        sendResponse({ error: 'FREE_LIMIT_REACHED' });
+        return;
+      }
+
+      const result = await analyzeText(message.text);
       if (!result.error) {
+        await incrementUsage();
         const { analysisCount = 0 } = await chrome.storage.sync.get('analysisCount');
         await chrome.storage.sync.set({ analysisCount: analysisCount + 1 });
         await saveToHistory(message.text, result.data);
       }
       sendResponse(result);
-    });
+    })();
     return true; // Keep message channel open for async response
+  }
+
+  if (message.type === 'CONTEXTIFY_SIGN_IN') {
+    (async () => {
+      await chrome.storage.local.set({
+        isSignedIn: true,
+        userInfo: message.userInfo || {}
+      });
+      sendResponse({ success: true });
+    })();
+    return true;
+  }
+
+  if (message.type === 'CONTEXTIFY_SIGN_OUT') {
+    (async () => {
+      await chrome.storage.local.set({
+        isSignedIn: false,
+        userInfo: null
+      });
+      sendResponse({ success: true });
+    })();
+    return true;
+  }
+
+  if (message.type === 'CONTEXTIFY_GET_AUTH_STATUS') {
+    (async () => {
+      const { isSignedIn = false, usageCount = 0, userInfo = null } = await chrome.storage.local.get(['isSignedIn', 'usageCount', 'userInfo']);
+      sendResponse({ isSignedIn, usageCount, userInfo });
+    })();
+    return true;
   }
 });
 
 async function analyzeText(text) {
   try {
-    const { groqApiKey } = await chrome.storage.sync.get('groqApiKey');
-
-    if (!groqApiKey) {
-      return { error: 'API key not set. Open Settings to add your Groq API key.' };
-    }
-
-    const response = await fetch(GROQ_API_URL, {
+    const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${groqApiKey}`
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         model: MODEL,
@@ -137,16 +209,12 @@ async function analyzeText(text) {
           { role: 'user', content: text }
         ],
         temperature: 0.3,
-        max_tokens: 2048,
-        response_format: { type: 'json_object' }
+        max_tokens: 2048
       })
     });
 
     if (!response.ok) {
       const errBody = await response.text();
-      if (response.status === 401) {
-        return { error: 'Invalid API key. Please check your Groq API key in Settings.' };
-      }
       if (response.status === 429) {
         return { error: 'Rate limit exceeded. Please wait a moment and try again.' };
       }
@@ -160,7 +228,14 @@ async function analyzeText(text) {
       return { error: 'No response from AI. Please try again.' };
     }
 
-    const parsed = JSON.parse(content);
+    // Strip markdown code fences if present
+    let jsonStr = content.trim();
+    const fenceMatch = jsonStr.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/);
+    if (fenceMatch) {
+      jsonStr = fenceMatch[1].trim();
+    }
+
+    const parsed = JSON.parse(jsonStr);
     return { data: parsed };
   } catch (err) {
     if (err instanceof SyntaxError) {

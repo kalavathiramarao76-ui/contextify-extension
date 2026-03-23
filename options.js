@@ -3,14 +3,15 @@
 (function () {
   'use strict';
 
-  const apiKeyInput = document.getElementById('apiKey');
-  const toggleKey = document.getElementById('toggleKey');
-  const saveKey = document.getElementById('saveKey');
-  const keyStatus = document.getElementById('keyStatus');
   const totalCount = document.getElementById('totalCount');
   const historyCount = document.getElementById('historyCount');
   const historyList = document.getElementById('historyList');
   const clearHistory = document.getElementById('clearHistory');
+  const optSignOut = document.getElementById('optSignOut');
+  const signedInInfo = document.getElementById('signedInInfo');
+  const notSignedInInfo = document.getElementById('notSignedInInfo');
+  const accountStatus = document.getElementById('accountStatus');
+  const accountEmail = document.getElementById('accountEmail');
 
   // ---- Theme ----
   async function initTheme() {
@@ -39,30 +40,26 @@
     });
   });
 
-  // ---- API Key ----
-  async function loadApiKey() {
-    const { groqApiKey } = await chrome.storage.sync.get('groqApiKey');
-    if (groqApiKey) {
-      apiKeyInput.value = groqApiKey;
-      keyStatus.textContent = 'API key is configured';
-      keyStatus.classList.remove('error');
+  // ---- Account ----
+  async function loadAccountInfo() {
+    const { isSignedIn = false, userInfo = null } = await chrome.storage.local.get(['isSignedIn', 'userInfo']);
+    if (isSignedIn && userInfo) {
+      signedInInfo.style.display = 'block';
+      notSignedInInfo.style.display = 'none';
+      accountStatus.textContent = 'Signed in as ' + (userInfo.displayName || 'User');
+      accountEmail.textContent = userInfo.email || '';
+    } else {
+      signedInInfo.style.display = 'none';
+      notSignedInInfo.style.display = 'block';
     }
   }
 
-  toggleKey.addEventListener('click', () => {
-    apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
-  });
-
-  saveKey.addEventListener('click', async () => {
-    const key = apiKeyInput.value.trim();
-    if (!key) {
-      keyStatus.textContent = 'Please enter an API key';
-      keyStatus.classList.add('error');
-      return;
+  optSignOut.addEventListener('click', async () => {
+    if (confirm('Sign out of Contextify?')) {
+      await chrome.storage.local.set({ isSignedIn: false, userInfo: null });
+      chrome.runtime.sendMessage({ type: 'CONTEXTIFY_SIGN_OUT' });
+      loadAccountInfo();
     }
-    await chrome.storage.sync.set({ groqApiKey: key });
-    keyStatus.textContent = 'API key saved successfully';
-    keyStatus.classList.remove('error');
   });
 
   // ---- Stats & History ----
@@ -117,6 +114,6 @@
 
   // ---- Init ----
   initTheme();
-  loadApiKey();
+  loadAccountInfo();
   loadHistory();
 })();

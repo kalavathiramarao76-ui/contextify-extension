@@ -16,25 +16,23 @@
           <path d="M11 8v6M8 11h6" opacity="0.5"/>
         </svg>
         <h1>Contextify</h1>
-        <span class="version">v1.0.0</span>
+        <span class="version">v1.1.0</span>
       </div>
       <p class="tagline">AI Text Decoder — Settings</p>
     </header>
 
-    <!-- API Key Section -->
+    <!-- Account Section -->
     <section class="card">
-      <h2 class="card-heading">API Configuration</h2>
-      <div class="field">
-        <label for="apiKey">Groq API Key</label>
-        <div class="input-row">
-          <input type="password" id="apiKey" placeholder="gsk_..." class="input">
-          <button class="btn-icon" id="toggleKey" title="Show/hide key">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+      <h2 class="card-heading">Account</h2>
+      <div id="accountInfo">
+        <div id="signedInInfo" style="display:none">
+          <p class="field-status" id="accountStatus">Signed in</p>
+          <p class="field-help" id="accountEmail"></p>
+          <button class="btn-danger" id="optSignOut" style="margin-top:8px">Sign Out</button>
         </div>
-        <button class="btn-primary" id="saveKey">Save API Key</button>
-        <p class="field-status" id="keyStatus"></p>
-        <p class="field-help">Get your free API key at <a href="https://console.groq.com" target="_blank" rel="noopener">console.groq.com</a></p>
+        <div id="notSignedInInfo">
+          <p class="field-help">Not signed in. Sign in from the popup for unlimited access.</p>
+        </div>
       </div>
     </section>
 
@@ -85,15 +83,15 @@
       <div class="info-list">
         <div class="info-item">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Your text is sent to Groq AI for analysis. Nothing is stored on our servers.</span>
+          <span>Your text is sent to SharedLLM AI for analysis. Nothing is stored on our servers.</span>
         </div>
         <div class="info-item">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>API key is stored locally in your browser using Chrome's secure storage.</span>
+          <span>No API key required. The service is free with Google sign-in.</span>
         </div>
         <div class="info-item">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <span>Contextify v1.0.0 — Built with Groq + Llama 3.3 70B</span>
+          <span>Contextify v1.1.0 — Powered by SharedLLM</span>
         </div>
       </div>
     </section>
